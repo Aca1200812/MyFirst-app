@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Watermark Foto Pribadi</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      margin: 0;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+    }
+    .container {
+      max-width: 900px;
+      margin: auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    .upload-area {
+      border: 2px dashed #999;
+      padding: 30px;
+      text-align: center;
+      margin-bottom: 20px;
+      border-radius: 8px;
+      background: #fafafa;
+    }
+    .upload-area.dragover {
+      background: #e0f0ff;
+      border-color: #007bff;
+    }
+    input[type="file"] {
+      margin-top: 10px;
+    }
+    .options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+    label {
+      font-weight: bold;
+    }
+    canvas {
+      max-width: 100%;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+    button {
+      padding: 10px 15px;
+      border: none;
+      border-radius: 6px;
+      background: #007bff;
+      color: #fff;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #0056b3;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Website Watermark Foto</h1>
+
+    <div class="upload-area" id="uploadArea">
+      <p>Drag & Drop foto di sini atau pilih dari file manager</p>
+      <input type="file" id="imageInput" accept="image/png, image/jpeg, image/jpg" />
+    </div>
+
+    <div class="options">
+      <div>
+        <label>Watermark Teks</label><br />
+        <input type="text" id="watermarkText" placeholder="Contoh: © Nama Saya" />
+      </div>
+      <div>
+        <label>Upload Logo (opsional)</label><br />
+        <input type="file" id="logoInput" accept="image/png, image/jpeg" />
+      </div>
+    </div>
+
+    <button onclick="applyWatermark()">Terapkan Watermark</button>
+    <button onclick="downloadImage()">Download Hasil</button>
+
+    <br /><br />
+    <canvas id="canvas"></canvas>
+  </div>
+
+  <script>
+    const uploadArea = document.getElementById('uploadArea');
+    const imageInput = document.getElementById('imageInput');
+    const logoInput = document.getElementById('logoInput');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+
+    let mainImage = new Image();
+    let logoImage = new Image();
+
+    uploadArea.addEventListener('dragover', e => {
+      e.preventDefault();
+      uploadArea.classList.add('dragover');
+    });
+
+    uploadArea.addEventListener('dragleave', () => {
+      uploadArea.classList.remove('dragover');
+    });
+
+    uploadArea.addEventListener('drop', e => {
+      e.preventDefault();
+      uploadArea.classList.remove('dragover');
+      const file = e.dataTransfer.files[0];
+      loadMainImage(file);
+    });
+
+    imageInput.addEventListener('change', () => {
+      loadMainImage(imageInput.files[0]);
+    });
+
+    logoInput.addEventListener('change', () => {
+      const file = logoInput.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        logoImage.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function loadMainImage(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        mainImage.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    mainImage.onload = () => {
+      canvas.width = mainImage.width;
+      canvas.height = mainImage.height;
+      ctx.drawImage(mainImage, 0, 0);
+    };
+
+    function applyWatermark() {
+      if (!mainImage.src) return alert('Silakan upload foto terlebih dahulu');
+
+      ctx.drawImage(mainImage, 0, 0);
+
+      const text = document.getElementById('watermarkText').value;
+      if (text) {
+        ctx.font = '30px Arial';
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        ctx.textAlign = 'right';
+        ctx.fillText(text, canvas.width - 20, canvas.height - 20);
+      }
+
+      if (logoImage.src) {
+        const logoWidth = canvas.width * 0.15;
+        const ratio = logoImage.height / logoImage.width;
+        const logoHeight = logoWidth * ratio;
+        ctx.globalAlpha = 0.6;
+        ctx.drawImage(logoImage, 20, canvas.height - logoHeight - 20, logoWidth, logoHeight);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    function downloadImage() {
+      const link = document.createElement('a');
+      link.download = 'watermark.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+  </script>
+</body>
+</html>
